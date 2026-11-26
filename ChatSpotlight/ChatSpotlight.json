@@ -1,0 +1,13 @@
+{
+  "Author": "Lénile",
+  "Name": "ChatSpotlight",
+  "Punchline": "Follow a chosen group of people in a side window and see who's talking, even in a crowd.",
+  "Description": "Pick a group of people and get their messages (say, emotes, yell, tells, party…) in a separate window, away from the crowd. A member bar lights up when someone talks, and a colored marker appears above their head so you can spot them.\n\nRight-click any player → ChatSpotlight to add them to a group.\n\nCommand: /csp (or /chatspotlight). /csp <group> shows or hides a group's window.",
+  "ApplicableVersion": "any",
+  "Tags": [
+    "chat",
+    "roleplay",
+    "rp",
+    "social"
+  ]
+}
