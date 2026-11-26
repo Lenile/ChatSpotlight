@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Dalamud.Game.Chat;
+using Dalamud.Game.Text;
+using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
+
+namespace ChatSpotlight.Core;
+
+/// <summary>Une ligne affichée dans une fenêtre de groupe.</summary>
+public sealed record SpotlightLine(
+    DateTime Time,
+    XivChatType Type,
+    string SenderName,
+    string SenderWorld,
+    string Text,
+    bool IsMine);
+
+/// <summary>Écoute le chat et range les messages des membres suivis dans leurs groupes.</summary>
+public sealed class ChatWatcher : IDisposable
+{
+    private readonly Plugin plugin;
+    private readonly Dictionary<Guid, List<SpotlightLine>> lines = new();
+    private readonly Dictionary<Guid, Dictionary<string, DateTime>> lastSpoke = new();
+
+    public ChatWatcher(Plugin plugin)
+    {
+        this.plugin = plugin;
+        Plugin.ChatGui.ChatMessage += OnChatMessage;
+    }
+
+    public void Dispose() => Plugin.ChatGui.ChatMessage -= OnChatMessage;
+
+    public IReadOnlyList<SpotlightLine> Lines(Guid groupId) =>
+        lines.TryGetValue(groupId, out var list) ? list : Array.Empty<SpotlightLine>();
+
+    public void Clear(Guid groupId) => lines.Remove(groupId);
+
+    public void Forget(Guid groupId)
+    {
+        lines.Remove(groupId);
+        lastSpoke.Remove(groupId);
+    }
+
+    /// <summary>Secondes écoulées depuis le dernier message de ce membre (null s'il n'a rien dit).</summary>
+    public double? SecondsSinceSpoke(Guid groupId, Member member)
+    {
+        if (!lastSpoke.TryGetValue(groupId, out var map) || !map.TryGetValue(Key(member), out var t))
+            return null;
+        return (DateTime.Now - t).TotalSeconds;
+    }
+
+    private static string Key(Member m) => m.Display.ToLowerInvariant();
+
+    private void OnChatMessage(IHandleableChatMessage message)
+    {
+        try
+        {
+            Handle(message.LogKind, message.Sender, message.Message);
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Error(e, "ChatSpotlight : erreur en lisant un message");
+        }
+    }
+
+    private void Handle(XivChatType type, SeString sender, SeString message)
+    {
+        var channel = Channels.KeyOf(type);
+        if (channel == null)
+            return;
+
+        var groups = plugin.Configuration.Groups;
+        if (groups.Count == 0 || groups.All(g => !g.EnabledChannels.Contains(channel)))
+            return;
+
+        var (name, world) = SenderParser.Parse(type, sender, message);
+        if (string.IsNullOrEmpty(name))
+            return;
+
+        var me = Players.MyName();
+        var isMine = type != XivChatType.TellOutgoing
+            && !string.IsNullOrEmpty(me)
+            && string.Equals(name, me, StringComparison.OrdinalIgnoreCase)
+            && (string.IsNullOrEmpty(world) || string.Equals(world, Players.MyWorld(), StringComparison.OrdinalIgnoreCase));
+
+        var text = MessageText(type, sender, message);
+        var now = DateTime.Now;
+
+        foreach (var group in groups)
+        {
+            if (!group.EnabledChannels.Contains(channel))
+                continue;
+
+            var member = group.Find(name, world);
+            if (member == null && !(isMine && plugin.Configuration.IncludeMyMessages && group.Members.Count > 0))
+                continue;
+
+            if (!lines.TryGetValue(group.Id, out var list))
+                lines[group.Id] = list = new List<SpotlightLine>();
+
+            list.Add(new SpotlightLine(now, type, name, world, text, isMine));
+            var overflow = list.Count - Math.Max(20, group.MaxLines);
+            if (overflow > 0)
+                list.RemoveRange(0, overflow);
+
+            // Un message qu'on envoie soi-même en /tell ne veut pas dire que l'autre parle.
+            if (member != null && type != XivChatType.TellOutgoing)
+            {
+                if (!lastSpoke.TryGetValue(group.Id, out var map))
+                    lastSpoke[group.Id] = map = new Dictionary<string, DateTime>();
+                map[Key(member)] = now;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Texte du message. Pour les emotes standard, le jeu met déjà le nom dans le message :
+    /// on retire ce nom pour l'afficher une seule fois.
+    /// </summary>
+    private static string MessageText(XivChatType type, SeString sender, SeString message)
+    {
+        var text = SenderParser.Clean(message.TextValue);
+        if (type == XivChatType.StandardEmote && string.IsNullOrWhiteSpace(sender.TextValue))
+        {
+            var first = message.Payloads.OfType<PlayerPayload>().FirstOrDefault();
+            if (first != null)
+            {
+                var displayed = SenderParser.Clean(first.DisplayedName);
+                foreach (var candidate in new[] { displayed, first.PlayerName })
+                {
+                    if (!string.IsNullOrEmpty(candidate) && text.StartsWith(candidate, StringComparison.Ordinal))
+                        return text[candidate.Length..].TrimStart();
+                }
+            }
+        }
+
+        return text;
+    }
+}
+
+/// <summary>Retrouve le nom et le monde de l'auteur d'un message.</summary>
+public static class SenderParser
+{
+    public static (string Name, string World) Parse(XivChatType type, SeString sender, SeString message)
+    {
+        var payload = sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
+
+        // Emotes standard (« X salue Y. ») : le nom est dans le message, pas dans l'expéditeur.
+        if (payload == null && Channels.IsEmote(type) && string.IsNullOrWhiteSpace(sender.TextValue))
+            payload = message.Payloads.OfType<PlayerPayload>().FirstOrDefault();
+
+        if (payload != null)
+            return (payload.PlayerName, WorldName(payload));
+
+        // Pas de lien joueur : en général c'est soi-même.
+        var text = Clean(sender.TextValue);
+        var me = Players.MyName();
+        if (!string.IsNullOrEmpty(me) && text.EndsWith(me, StringComparison.OrdinalIgnoreCase))
+            return (me, Players.MyWorld());
+
+        return (text, string.Empty);
+    }
+
+    private static string WorldName(PlayerPayload payload)
+    {
+        try
+        {
+            return payload.World.RowId == 0 ? string.Empty : payload.World.Value.Name.ExtractText();
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>Retire les icônes du jeu (numéros d'équipe, symbole multi-monde…) d'un texte.</summary>
+    public static string Clean(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (c is >= '' and <= '')
+                continue;
+            if (char.IsControl(c))
+                continue;
+            sb.Append(c);
+        }
+
+        return sb.ToString().Trim();
+    }
+}
