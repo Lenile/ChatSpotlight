@@ -35,6 +35,18 @@ public sealed class Players
         }
     }
 
+    public static uint MyWorldId()
+    {
+        try
+        {
+            return Plugin.PlayerState.IsLoaded ? Plugin.PlayerState.HomeWorld.RowId : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     public static string WorldOf(IPlayerCharacter pc)
     {
         try
