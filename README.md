@@ -10,6 +10,7 @@ Idée de Vidå.exe, codé par Lénile.
 - **Fenêtre de groupe** : seulement les messages des membres, avec l'heure et le canal. Clic droit sur un message pour le copier. Elle descend toute seule, sauf si tu remontes lire.
 - **Qui parle** : en haut de la fenêtre, une pastille par membre qui s'allume quand il parle, grisée s'il n'est pas dans le coin. Clic sur une pastille = cibler la personne.
 - **Repère au-dessus de la tête** : une pastille de la couleur du membre apparaît au-dessus de sa tête quand il vient de parler, pour le retrouver dans la foule (désactivable).
+- **Onglet dans le chat du jeu** : les messages du groupe sont aussi recopiés dans le canal *Écho*, avec le nom en couleur et cliquable. Un onglet du chat qui n'affiche que l'Écho devient l'onglet du groupe (voir plus bas).
 - **Canaux** au choix par groupe : Dire, Emotes, Crier, Hurler, MP, Équipe, Alliance, CL, LS, CWLS, Novices, JcJ.
 - **Ajouter des gens** :
   - clic droit sur un joueur (nom dans le chat, cible, liste d'amis, équipe…) → *ChatSpotlight* → *Ajouter à « groupe »* ;
@@ -20,6 +21,25 @@ Idée de Vidå.exe, codé par Lénile.
 
 - `/csp` (ou `/chatspotlight`) : ouvre les réglages.
 - `/csp <nom du groupe>` : affiche ou masque la fenêtre de ce groupe.
+
+## Avoir le groupe dans un onglet du chat du jeu
+
+1. Dans `/csp`, laisser cochée **Recopier dans le chat du jeu (Écho)** (cochée par défaut).
+2. En jeu, sur la fenêtre de chat : bouton **+** → **Ajouter un onglet**, et le nommer (ex. « RP »).
+3. Dans les réglages de ce nouvel onglet, décocher tous les canaux sauf **Écho**.
+4. Dans les autres onglets (Général…), décocher **Écho** pour ne pas avoir les messages en double.
+
+La fenêtre à part reste disponible ; on peut la masquer avec la case **Afficher la fenêtre**.
+
+## Installer
+
+Dans `/xlsettings` → *Experimental* → *Custom Plugin Repositories*, ajouter :
+
+```
+https://raw.githubusercontent.com/Lenile/ChatSpotlight/main/repo.json
+```
+
+puis installer **ChatSpotlight** depuis `/xlplugins`.
 
 ## Compiler et installer (plugin de dev)
 
