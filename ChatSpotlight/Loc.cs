@@ -63,6 +63,20 @@ public static class Loc
             "Also shows what you say in the windows, so you can follow the conversation.",
         },
 
+        // --- Onglet du chat du jeu ---
+        ["copy_to_game_chat"] = new[] { "Recopier dans le chat du jeu (Écho)", "Copy to the game chat (Echo)" },
+        ["copy_to_game_chat_help"] = new[]
+        {
+            "Les messages du groupe sont recopiés dans le canal Écho.\nDans le jeu : clic droit sur les onglets du chat → Ajouter un onglet, puis dans ses réglages ne cocher que « Écho ».\nPense à décocher « Écho » dans tes autres onglets pour éviter les doublons.",
+            "Group messages are copied to the Echo channel.\nIn game: add a chat tab, then in its settings tick only \"Echo\".\nUntick \"Echo\" in your other tabs to avoid duplicates.",
+        },
+        ["group_tag"] = new[] { "Nom du groupe dans le chat", "Group name in chat" },
+        ["group_tag_help"] = new[]
+        {
+            "Ajoute [nom du groupe] devant les messages recopiés dans le chat du jeu (utile avec plusieurs groupes).",
+            "Adds [group name] before messages copied to the game chat (useful with several groups).",
+        },
+
         // --- Onglets ---
         ["tab_members"] = new[] { "Membres", "Members" },
         ["tab_channels"] = new[] { "Canaux", "Channels" },
