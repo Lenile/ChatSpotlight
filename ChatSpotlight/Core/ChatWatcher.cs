@@ -76,7 +76,7 @@ public sealed class ChatWatcher : IDisposable
         if (groups.Count == 0 || groups.All(g => !g.EnabledChannels.Contains(channel)))
             return;
 
-        var (name, world) = SenderParser.Parse(type, sender, message);
+        var (name, world, worldId) = SenderParser.Parse(type, sender, message);
         if (string.IsNullOrEmpty(name))
             return;
 
@@ -88,6 +88,7 @@ public sealed class ChatWatcher : IDisposable
 
         var text = MessageText(type, sender, message);
         var now = DateTime.Now;
+        GameChatCopy? copy = null;
 
         foreach (var group in groups)
         {
@@ -102,6 +103,14 @@ public sealed class ChatWatcher : IDisposable
                 lines[group.Id] = list = new List<SpotlightLine>();
 
             list.Add(new SpotlightLine(now, type, name, world, text, isMine));
+
+            // Un seul exemplaire dans le chat du jeu, même si la personne est dans plusieurs groupes.
+            if (group.CopyToGameChat)
+            {
+                copy ??= new GameChatCopy(member, isMine);
+                copy.Groups.Add(group.Name);
+            }
+
             var overflow = list.Count - Math.Max(20, group.MaxLines);
             if (overflow > 0)
                 list.RemoveRange(0, overflow);
@@ -114,6 +123,9 @@ public sealed class ChatWatcher : IDisposable
                 map[Key(member)] = now;
             }
         }
+
+        if (copy != null)
+            GameChat.Print(type, name, worldId, sender, message, copy, plugin.Configuration.GameChatGroupTag);
     }
 
     /// <summary>
@@ -144,7 +156,7 @@ public sealed class ChatWatcher : IDisposable
 /// <summary>Retrouve le nom et le monde de l'auteur d'un message.</summary>
 public static class SenderParser
 {
-    public static (string Name, string World) Parse(XivChatType type, SeString sender, SeString message)
+    public static (string Name, string World, uint WorldId) Parse(XivChatType type, SeString sender, SeString message)
     {
         var payload = sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
 
@@ -153,15 +165,15 @@ public static class SenderParser
             payload = message.Payloads.OfType<PlayerPayload>().FirstOrDefault();
 
         if (payload != null)
-            return (payload.PlayerName, WorldName(payload));
+            return (payload.PlayerName, WorldName(payload), payload.World.RowId);
 
         // Pas de lien joueur : en général c'est soi-même.
         var text = Clean(sender.TextValue);
         var me = Players.MyName();
         if (!string.IsNullOrEmpty(me) && text.EndsWith(me, StringComparison.OrdinalIgnoreCase))
-            return (me, Players.MyWorld());
+            return (me, Players.MyWorld(), Players.MyWorldId());
 
-        return (text, string.Empty);
+        return (text, string.Empty, 0);
     }
 
     private static string WorldName(PlayerPayload payload)
