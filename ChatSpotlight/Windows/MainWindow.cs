@@ -87,6 +87,17 @@ public sealed class MainWindow : Window
 
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(Loc.T("include_mine_help"));
+
+        ImGui.SameLine();
+        var tag = Config.GameChatGroupTag;
+        if (ImGui.Checkbox(Loc.T("group_tag"), ref tag))
+        {
+            Config.GameChatGroupTag = tag;
+            plugin.SaveConfiguration();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(Loc.T("group_tag_help"));
     }
 
     private void DrawGroupList()
@@ -153,6 +164,16 @@ public sealed class MainWindow : Window
             group.WindowOpen = open;
             plugin.SaveConfiguration();
         }
+
+        var copy = group.CopyToGameChat;
+        if (ImGui.Checkbox(Loc.T("copy_to_game_chat"), ref copy))
+        {
+            group.CopyToGameChat = copy;
+            plugin.SaveConfiguration();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(Loc.T("copy_to_game_chat_help"));
 
         ImGui.Spacing();
         ImGui.Text(Loc.T("members_title", group.Members.Count));
