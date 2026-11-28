@@ -41,6 +41,10 @@ public class SpotlightGroup
     /// <summary>Canaux suivis (clés de <see cref="Channels"/>).</summary>
     public List<string> EnabledChannels { get; set; } = new();
 
+    // --- Onglet du chat du jeu ---
+    /// <summary>Recopie les messages du groupe dans le chat du jeu (canal Écho), pour un onglet dédié.</summary>
+    public bool CopyToGameChat { get; set; } = true;
+
     // --- Fenêtre ---
     public bool WindowOpen { get; set; } = true;
     public bool LockWindow { get; set; }
