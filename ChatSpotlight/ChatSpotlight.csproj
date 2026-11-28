@@ -4,11 +4,19 @@
     par la version actuelle de Dalamud.NET.Sdk (voir nuget.org/packages/Dalamud.NET.Sdk).
   -->
   <PropertyGroup>
-    <Version>0.1.0.0</Version>
+    <Version>0.2.0.0</Version>
     <Description>Follow a chosen group of people in a side window and see who's talking, even in a crowd.</Description>
     <PackageProjectUrl>https://github.com/Lenile/ChatSpotlight</PackageProjectUrl>
     <IsPackable>false</IsPackable>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Nécessaire pour RentedSeStringBuilder (fourni avec Dalamud, non copié dans le plugin). -->
+    <Reference Include="Microsoft.Extensions.ObjectPool">
+      <HintPath>$(DalamudLibPath)Microsoft.Extensions.ObjectPool.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
 </Project>
