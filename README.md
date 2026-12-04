@@ -22,8 +22,11 @@ Idée de Vidå.exe, codé par Lénile.
 
 - `/csp` (ou `/chatspotlight`) : ouvre les réglages.
 - `/csp <nom du groupe>` : affiche ou masque la fenêtre de ce groupe.
+- `/csp guide` : ouvre le guide de l'onglet du chat.
 
 ## Avoir le groupe dans un onglet du chat du jeu
+
+Un guide pas à pas s'ouvre tout seul au premier lancement (et avec `/csp guide`), avec un bouton pour envoyer un message test.
 
 1. Dans `/csp`, laisser cochée **Recopier dans le chat du jeu (Écho)** (cochée par défaut).
 2. En jeu, sur la fenêtre de chat : bouton **+** → **Ajouter un onglet**, et le nommer (ex. « RP »).
