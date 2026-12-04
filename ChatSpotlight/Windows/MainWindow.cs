@@ -175,6 +175,10 @@ public sealed class MainWindow : Window
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(Loc.T("copy_to_game_chat_help"));
 
+        ImGui.SameLine();
+        if (ImGui.SmallButton(Loc.T("guide_button")))
+            plugin.OpenChatTabGuide();
+
         var proximity = group.ProximityMode;
         if (ImGui.Checkbox(Loc.T("proximity_mode"), ref proximity))
         {
