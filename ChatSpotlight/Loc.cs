@@ -37,8 +37,8 @@ public static class Loc
         // --- Commandes ---
         ["command_help"] = new[]
         {
-            "Ouvre les réglages. « /csp <groupe> » affiche ou masque la fenêtre d'un groupe.",
-            "Opens the settings. \"/csp <group>\" shows or hides a group's window.",
+            "Ouvre les réglages. « /csp <groupe> » affiche ou masque la fenêtre d'un groupe. « /csp guide » ouvre le guide de l'onglet du chat.",
+            "Opens the settings. \"/csp <group>\" shows or hides a group's window. \"/csp guide\" opens the chat tab guide.",
         },
         ["command_help_alias"] = new[] { "Alias de /csp.", "Alias of /csp." },
         ["command_unknown_group"] = new[] { "Aucun groupe nommé « {0} ».", "No group named \"{0}\"." },
@@ -75,6 +75,51 @@ public static class Loc
         {
             "Ajoute [nom du groupe] devant les messages recopiés dans le chat du jeu (utile avec plusieurs groupes).",
             "Adds [group name] before messages copied to the game chat (useful with several groups).",
+        },
+
+        // --- Guide de l'onglet du chat ---
+        ["guide_button"] = new[] { "Guide de l'onglet", "Tab guide" },
+        ["guide_title"] = new[] { "ChatSpotlight — Onglet du chat", "ChatSpotlight — Chat tab" },
+        ["guide_intro"] = new[]
+        {
+            "ChatSpotlight recopie les messages de tes groupes dans le canal Écho. Avec un onglet qui n'affiche que l'Écho, tu as ton groupe directement dans le chat du jeu. Ça se règle une seule fois, le jeu s'en souvient.",
+            "ChatSpotlight copies your groups' messages to the Echo channel. With a tab that shows only Echo, you get your group right in the game chat. You only set it up once; the game remembers it.",
+        },
+        ["guide_step1"] = new[]
+        {
+            "Sur la fenêtre de chat du jeu, clique sur le + à côté des onglets, puis « Ajouter un onglet ». Donne-lui un nom (par exemple « RP »).",
+            "On the game chat window, click the + next to the tabs, then \"Add tab\". Give it a name (for example \"RP\").",
+        },
+        ["guide_step2"] = new[]
+        {
+            "Ouvre les réglages du chat (roue dentée à côté du +), choisis ce nouvel onglet, décoche tout et ne coche que « Écho ».",
+            "Open the chat settings (gear next to the +), pick the new tab, untick everything and tick only \"Echo\".",
+        },
+        ["guide_step3"] = new[]
+        {
+            "Toujours dans ces réglages, décoche « Écho » dans tes autres onglets (Général…), sinon les messages apparaîtront en double.",
+            "Still in those settings, untick \"Echo\" in your other tabs (General…), or messages will show up twice.",
+        },
+        ["guide_step4"] = new[]
+        {
+            "Envoie un message test : il doit apparaître dans ton nouvel onglet, et seulement là.",
+            "Send a test message: it should show up in your new tab, and only there.",
+        },
+        ["guide_send_test"] = new[] { "Envoyer un message test", "Send a test message" },
+        ["guide_test_sent"] = new[] { "Envoyé, regarde ton chat !", "Sent, check your chat!" },
+        ["guide_test_message"] = new[]
+        {
+            "Message test : si tu le vois dans ton onglet du groupe (et pas ailleurs), c'est réglé !",
+            "Test message: if you see this in your group tab (and nowhere else), you're all set!",
+        },
+        ["guide_all_done"] = new[] { "Tout est prêt !", "All set!" },
+        ["guide_finish"] = new[] { "Terminer", "Finish" },
+        ["guide_already_done"] = new[] { "C'est déjà fait", "Already done" },
+        ["guide_later"] = new[] { "Plus tard", "Later" },
+        ["guide_reopen_hint"] = new[]
+        {
+            "Tu peux rouvrir ce guide avec « /csp guide » ou le bouton « Guide de l'onglet » dans les réglages.",
+            "You can reopen this guide with \"/csp guide\" or the \"Tab guide\" button in the settings.",
         },
 
         // --- Mode Proxi ---
