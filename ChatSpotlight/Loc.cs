@@ -77,6 +77,17 @@ public static class Loc
             "Adds [group name] before messages copied to the game chat (useful with several groups).",
         },
 
+        // --- Mode Proxi ---
+        ["proximity_mode"] = new[] { "Mode Proxi", "Proxi mode" },
+        ["proximity_mode_help"] = new[]
+        {
+            "Ajoute aussi les messages de toute personne à portée (Dire, Emotes, Crier, Hurler), même hors du groupe.\nLes membres du groupe restent toujours affichés, peu importe la distance.",
+            "Also adds messages from anyone in range (Say, Emotes, Yell, Shout), even outside the group.\nGroup members are always shown, whatever the distance.",
+        },
+        ["proximity_range"] = new[] { "Portée", "Range" },
+        ["proximity_range_format"] = new[] { "%.0f yalms", "%.0f yalms" },
+        ["proxi_status"] = new[] { "Proxi : {0} yalms · {1} joueur(s) à portée", "Proxi: {0} yalms · {1} player(s) in range" },
+
         // --- Onglets ---
         ["tab_members"] = new[] { "Membres", "Members" },
         ["tab_channels"] = new[] { "Canaux", "Channels" },
