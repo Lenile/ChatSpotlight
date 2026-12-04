@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Text;
@@ -16,7 +17,11 @@ public sealed record SpotlightLine(
     string SenderName,
     string SenderWorld,
     string Text,
-    bool IsMine);
+    bool IsMine,
+    bool IsProximity);
+
+/// <summary>Quelqu'un hors du groupe qui vient de parler à portée (mode Proxi).</summary>
+public sealed record ProximitySpeaker(string Name, string World, DateTime Time);
 
 /// <summary>Écoute le chat et range les messages des membres suivis dans leurs groupes.</summary>
 public sealed class ChatWatcher : IDisposable
@@ -24,6 +29,8 @@ public sealed class ChatWatcher : IDisposable
     private readonly Plugin plugin;
     private readonly Dictionary<Guid, List<SpotlightLine>> lines = new();
     private readonly Dictionary<Guid, Dictionary<string, DateTime>> lastSpoke = new();
+    private readonly Dictionary<Guid, Dictionary<string, ProximitySpeaker>> proximitySpeakers = new();
+    private static readonly Vector4 MyColor = new(0.75f, 0.75f, 0.75f, 1f);
 
     public ChatWatcher(Plugin plugin)
     {
@@ -42,6 +49,20 @@ public sealed class ChatWatcher : IDisposable
     {
         lines.Remove(groupId);
         lastSpoke.Remove(groupId);
+        proximitySpeakers.Remove(groupId);
+    }
+
+    /// <summary>Personnes hors du groupe qui ont parlé à portée récemment (mode Proxi).</summary>
+    public IEnumerable<ProximitySpeaker> RecentProximitySpeakers(Guid groupId, double seconds)
+    {
+        if (!proximitySpeakers.TryGetValue(groupId, out var map))
+            yield break;
+        var now = DateTime.Now;
+        foreach (var speaker in map.Values)
+        {
+            if ((now - speaker.Time).TotalSeconds <= seconds)
+                yield return speaker;
+        }
     }
 
     /// <summary>Secondes écoulées depuis le dernier message de ce membre (null s'il n'a rien dit).</summary>
@@ -90,26 +111,48 @@ public sealed class ChatWatcher : IDisposable
         var now = DateTime.Now;
         GameChatCopy? copy = null;
 
+        // Distance de l'auteur, calculée une seule fois et seulement si un groupe en mode Proxi en a besoin.
+        float? distance = null;
+        var distanceKnown = false;
+
         foreach (var group in groups)
         {
             if (!group.EnabledChannels.Contains(channel))
                 continue;
 
             var member = group.Find(name, world);
-            if (member == null && !(isMine && plugin.Configuration.IncludeMyMessages && group.Members.Count > 0))
+
+            var inRange = false;
+            if (member == null && !isMine && group.ProximityMode && Channels.IsLocal(type))
+            {
+                if (!distanceKnown)
+                {
+                    distance = Players.DistanceToPlayer(name, world);
+                    distanceKnown = true;
+                }
+
+                inRange = distance != null && distance <= group.ProximityRange;
+            }
+
+            if (member == null && !inRange
+                && !(isMine && plugin.Configuration.IncludeMyMessages && group.IsActive))
                 continue;
 
             if (!lines.TryGetValue(group.Id, out var list))
                 lines[group.Id] = list = new List<SpotlightLine>();
 
-            list.Add(new SpotlightLine(now, type, name, world, text, isMine));
+            list.Add(new SpotlightLine(now, type, name, world, text, isMine, inRange));
 
             // Un seul exemplaire dans le chat du jeu, même si la personne est dans plusieurs groupes.
             if (group.CopyToGameChat)
             {
-                copy ??= new GameChatCopy(member, isMine);
+                var nameColor = isMine ? MyColor : member?.Color ?? SpotlightGroup.ColorFor(name);
+                copy ??= new GameChatCopy(nameColor);
                 copy.Groups.Add(group.Name);
             }
+
+            if (inRange)
+                RememberProximitySpeaker(group.Id, name, world, now);
 
             var overflow = list.Count - Math.Max(20, group.MaxLines);
             if (overflow > 0)
@@ -126,6 +169,21 @@ public sealed class ChatWatcher : IDisposable
 
         if (copy != null)
             GameChat.Print(type, name, worldId, sender, message, copy, plugin.Configuration.GameChatGroupTag);
+    }
+
+    private void RememberProximitySpeaker(Guid groupId, string name, string world, DateTime now)
+    {
+        if (!proximitySpeakers.TryGetValue(groupId, out var map))
+            proximitySpeakers[groupId] = map = new Dictionary<string, ProximitySpeaker>();
+
+        map[$"{name}@{world}".ToLowerInvariant()] = new ProximitySpeaker(name, world, now);
+
+        // On oublie ceux qui n'ont rien dit depuis longtemps.
+        if (map.Count > 50)
+        {
+            foreach (var key in map.Where(kv => (now - kv.Value.Time).TotalMinutes > 2).Select(kv => kv.Key).ToList())
+                map.Remove(key);
+        }
     }
 
     /// <summary>
