@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
@@ -9,7 +8,7 @@ namespace ChatSpotlight.Core;
 /// <summary>
 /// Zone au sol autour de son personnage, qui montre la portée du mode Proxi
 /// pendant qu'on la règle, puis s'efface toute seule.
-/// Chaque point du bord est posé sur le décor (sol, marches, objets), comme une marque au sol.
+/// Le bord suit le sol à hauteur de pieds (marches, pentes douces), sans grimper sur les meubles.
 /// </summary>
 public sealed class RangePreview
 {
@@ -21,18 +20,26 @@ public sealed class RangePreview
 
     private const int Segments = 120;
 
-    /// <summary>Hauteur (yalms) au-dessus des pieds d'où l'on cherche le sol, et profondeur max de la recherche.</summary>
-    private const float ProbeAbove = 2f;
-    private const float ProbeDepth = 8f;
+    /// <summary>On cherche le sol entre 1 yalm au-dessus et 2 yalms en dessous des pieds.</summary>
+    private const float ProbeAbove = 1f;
+    private const float ProbeBelow = 2f;
+
+    /// <summary>Un sol trouvé à plus de 1,5 yalm de la hauteur des pieds est ignoré (meuble, autre étage…).</summary>
+    private const float MaxHeightGap = 1.5f;
 
     /// <summary>Petit décalage pour que le trait ne s'enfonce pas dans le sol.</summary>
     private const float Lift = 0.03f;
 
     private static readonly Vector4 Color = new(0.40f, 0.80f, 1.00f, 1f);
 
-    private readonly Vector3[] ground = new Vector3[Segments + 1];
-    private readonly Vector2[] screen = new Vector2[Segments + 1];
-    private readonly bool[] visible = new bool[Segments + 1];
+    private readonly float[] rawHeights = new float[Segments];
+    private readonly float[] heights = new float[Segments];
+    private readonly float[] window = new float[5];
+
+    private readonly Vector2[] outer = new Vector2[Segments + 1];
+    private readonly Vector2[] inner = new Vector2[Segments + 1];
+    private readonly bool[] outerVisible = new bool[Segments + 1];
+    private readonly bool[] innerVisible = new bool[Segments + 1];
 
     private float range;
     private DateTime shownAt = DateTime.MinValue;
@@ -40,7 +47,6 @@ public sealed class RangePreview
     // Cache : on ne recalcule le relief que si la portée change ou si l'on bouge.
     private float cachedRange = -1f;
     private Vector3 cachedCenter;
-    private Vector3 groundCenter;
 
     /// <summary>Affiche (ou garde affichée) la zone pour cette portée.</summary>
     public void Show(float yalms)
@@ -61,43 +67,63 @@ public sealed class RangePreview
 
         var center = me.Position;
         if (Math.Abs(range - cachedRange) > 0.01f || Vector3.DistanceSquared(center, cachedCenter) > 0.04f)
-            UpdateGround(center);
+            UpdateHeights(center);
 
         // Plein pendant le réglage, puis fondu sur la dernière seconde.
         var alpha = (float)Math.Clamp((VisibleSeconds - since) / FadeSeconds, 0.0, 1.0);
-        var fill = ImGui.GetColorU32(Color with { W = 0.13f * alpha });
+        var band = ImGui.GetColorU32(Color with { W = 0.22f * alpha });
         var edge = ImGui.GetColorU32(Color with { W = 0.95f * alpha });
         var edgeShadow = ImGui.GetColorU32(new Vector4(0f, 0f, 0f, 0.35f * alpha));
 
+        // Bande colorée le long du bord, côté intérieur : on voit la limite posée au sol.
+        var bandWidth = Math.Clamp(range * 0.12f, 0.25f, 0.8f);
+
         for (var i = 0; i <= Segments; i++)
-            visible[i] = Plugin.GameGui.WorldToScreen(ground[i], out screen[i]);
+        {
+            var k = i % Segments;
+            var angle = k * MathF.Tau / Segments;
+            var dir = new Vector3(MathF.Cos(angle), 0f, MathF.Sin(angle));
+            var y = heights[k] + Lift;
+
+            var outerWorld = new Vector3(center.X, y, center.Z) + dir * range;
+            var innerWorld = new Vector3(center.X, y, center.Z) + dir * Math.Max(0.1f, range - bandWidth);
+
+            outerVisible[i] = Plugin.GameGui.WorldToScreen(outerWorld, out outer[i]);
+            innerVisible[i] = Plugin.GameGui.WorldToScreen(innerWorld, out inner[i]);
+        }
+
+        // Au-delà de cette longueur à l'écran, un morceau est forcément mal projeté (trop près de la caméra) : on le saute.
+        var display = ImGui.GetIO().DisplaySize;
+        var maxSegment = Math.Max(display.X, display.Y) * 0.2f;
 
         var drawList = ImGui.GetBackgroundDrawList();
 
-        // Remplissage léger : un éventail de triangles depuis le centre, posé sur le sol.
-        if (Plugin.GameGui.WorldToScreen(groundCenter, out var centerScreen))
-        {
-            for (var i = 1; i <= Segments; i++)
-            {
-                if (visible[i - 1] && visible[i])
-                    drawList.AddTriangleFilled(centerScreen, screen[i - 1], screen[i], fill);
-            }
-        }
-
-        // Bord : trait fin avec une ombre discrète, coupé là où il passe derrière la caméra.
         for (var i = 1; i <= Segments; i++)
         {
-            if (!visible[i - 1] || !visible[i])
+            if (!outerVisible[i - 1] || !outerVisible[i])
                 continue;
-            drawList.AddLine(screen[i - 1], screen[i], edgeShadow, 3.5f);
-            drawList.AddLine(screen[i - 1], screen[i], edge, 1.8f);
+            if (Vector2.Distance(outer[i - 1], outer[i]) > maxSegment)
+                continue;
+
+            if (innerVisible[i - 1] && innerVisible[i]
+                && Vector2.Distance(inner[i - 1], inner[i]) <= maxSegment
+                && Vector2.Distance(outer[i], inner[i]) <= maxSegment)
+            {
+                drawList.AddQuadFilled(outer[i - 1], outer[i], inner[i], inner[i - 1], band);
+            }
+
+            drawList.AddLine(outer[i - 1], outer[i], edgeShadow, 3.5f);
+            drawList.AddLine(outer[i - 1], outer[i], edge, 1.8f);
         }
 
-        // Étiquette, posée sur le bord le plus proche du bas de l'écran (en général côté caméra).
+        // Étiquette, posée sur le bord visible le plus bas de l'écran (en général côté caméra),
+        // en restant dans l'écran.
         var best = -1;
         for (var i = 0; i < Segments; i++)
         {
-            if (visible[i] && (best < 0 || screen[i].Y > screen[best].Y))
+            if (!outerVisible[i] || outer[i].Y > display.Y - 40f || outer[i].X < 60f || outer[i].X > display.X - 60f)
+                continue;
+            if (best < 0 || outer[i].Y > outer[best].Y)
                 best = i;
         }
 
@@ -105,42 +131,51 @@ public sealed class RangePreview
         {
             var text = Loc.T("proximity_range_label", range.ToString("0"));
             var size = ImGui.CalcTextSize(text);
-            var pos = screen[best] - new Vector2(size.X / 2f, size.Y + 6f);
+            var pos = outer[best] - new Vector2(size.X / 2f, size.Y + 6f);
             drawList.AddText(pos + new Vector2(1, 1), edgeShadow, text);
             drawList.AddText(pos, edge, text);
         }
     }
 
-    /// <summary>Cherche la hauteur du sol sous chaque point du cercle.</summary>
-    private void UpdateGround(Vector3 center)
+    /// <summary>Cherche la hauteur du sol sous chaque point du bord, puis lisse pour éviter les pics.</summary>
+    private void UpdateHeights(Vector3 center)
     {
         cachedRange = range;
         cachedCenter = center;
-        groundCenter = GroundAt(center.X, center.Z, center.Y);
 
-        for (var i = 0; i <= Segments; i++)
+        for (var i = 0; i < Segments; i++)
         {
             var angle = i * MathF.Tau / Segments;
-            ground[i] = GroundAt(
+            rawHeights[i] = GroundHeight(
                 center.X + MathF.Cos(angle) * range,
                 center.Z + MathF.Sin(angle) * range,
                 center.Y);
         }
+
+        // Médiane sur 5 voisins : un objet isolé (caisse, pied de table) ne crée pas de pic.
+        for (var i = 0; i < Segments; i++)
+        {
+            for (var j = 0; j < window.Length; j++)
+                window[j] = rawHeights[(i + j - 2 + Segments) % Segments];
+            Array.Sort(window);
+            heights[i] = window[2];
+        }
     }
 
-    private static Vector3 GroundAt(float x, float z, float referenceY)
+    private static float GroundHeight(float x, float z, float feetY)
     {
-        var origin = new Vector3(x, referenceY + ProbeAbove, z);
+        var origin = new Vector3(x, feetY + ProbeAbove, z);
         try
         {
-            if (BGCollisionModule.RaycastMaterialFilter(origin, -Vector3.UnitY, out var hit, ProbeAbove + ProbeDepth))
-                return hit.Point + new Vector3(0f, Lift, 0f);
+            if (BGCollisionModule.RaycastMaterialFilter(origin, -Vector3.UnitY, out var hit, ProbeAbove + ProbeBelow)
+                && Math.Abs(hit.Point.Y - feetY) <= MaxHeightGap)
+                return hit.Point.Y;
         }
         catch
         {
             // Pas de collision disponible (chargement de zone…) : on reste à hauteur des pieds.
         }
 
-        return new Vector3(x, referenceY + Lift, z);
+        return feetY;
     }
 }
