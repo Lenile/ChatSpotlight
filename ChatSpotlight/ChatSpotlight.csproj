@@ -4,7 +4,7 @@
     par la version actuelle de Dalamud.NET.Sdk (voir nuget.org/packages/Dalamud.NET.Sdk).
   -->
   <PropertyGroup>
-    <Version>0.3.0.0</Version>
+    <Version>0.3.1.0</Version>
     <Description>Follow a chosen group of people in a side window and see who's talking, even in a crowd.</Description>
     <PackageProjectUrl>https://github.com/Lenile/ChatSpotlight</PackageProjectUrl>
     <IsPackable>false</IsPackable>
