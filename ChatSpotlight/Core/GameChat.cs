@@ -12,14 +12,11 @@ namespace ChatSpotlight.Core;
 /// <summary>Ce qu'il faut savoir pour recopier un message dans le chat du jeu.</summary>
 public sealed class GameChatCopy
 {
-    public GameChatCopy(Member? member, bool isMine)
-    {
-        Member = member;
-        IsMine = isMine;
-    }
+    public GameChatCopy(Vector4 nameColor) => NameColor = nameColor;
 
-    public Member? Member { get; }
-    public bool IsMine { get; }
+    /// <summary>Couleur du nom : celle du membre, gris pour moi, couleur auto en mode Proxi.</summary>
+    public Vector4 NameColor { get; }
+
     public List<string> Groups { get; } = new();
 }
 
@@ -32,7 +29,6 @@ public static class GameChat
     /// <summary>Canal utilisé pour les copies. Le plugin ignore ce canal en lecture : pas de boucle.</summary>
     public const XivChatType CopyChannel = XivChatType.Echo;
 
-    private static readonly Vector4 MyColor = new(0.75f, 0.75f, 0.75f, 1f);
     private static readonly Vector4 TagColor = new(0.60f, 0.60f, 0.60f, 1f);
     private static readonly Vector4 White = new(1f, 1f, 1f, 1f);
 
@@ -48,7 +44,7 @@ public static class GameChat
         try
         {
             using var sb = new RentedSeStringBuilder();
-            var nameColor = copy.IsMine ? MyColor : copy.Member?.Color ?? MyColor;
+            var nameColor = copy.NameColor;
             var textColor = ChannelColor(type);
             var body = new ReadOnlySeString(message.Encode());
 
