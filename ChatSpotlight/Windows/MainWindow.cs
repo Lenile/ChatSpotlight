@@ -184,6 +184,10 @@ public sealed class MainWindow : Window
         {
             group.ProximityMode = proximity;
             plugin.SaveConfiguration();
+
+            // On montre tout de suite la zone couverte.
+            if (proximity)
+                plugin.RangePreview.Show(group.ProximityRange);
         }
 
         if (ImGui.IsItemHovered())
@@ -199,6 +203,10 @@ public sealed class MainWindow : Window
                 group.ProximityRange = range;
                 plugin.SaveConfiguration();
             }
+
+            // Cercle au sol tant qu'on règle la portée, puis il s'efface après quelques secondes.
+            if (ImGui.IsItemActive())
+                plugin.RangePreview.Show(group.ProximityRange);
 
             ImGui.TextColored(Grey, Loc.T(
                 "proxi_status",
