@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     public Configuration Configuration { get; }
     public ChatWatcher Watcher { get; }
     public Players Players { get; }
+    public RangePreview RangePreview { get; } = new();
 
     private readonly WindowSystem windowSystem = new("ChatSpotlight");
     private readonly MainWindow mainWindow;
@@ -145,6 +146,7 @@ public sealed class Plugin : IDalamudPlugin
             window.Sync();
         windowSystem.Draw();
         headMarkers.Draw();
+        RangePreview.Draw();
     }
 
     public void Dispose()
