@@ -45,6 +45,16 @@ public class SpotlightGroup
     /// <summary>Recopie les messages du groupe dans le chat du jeu (canal Écho), pour un onglet dédié.</summary>
     public bool CopyToGameChat { get; set; } = true;
 
+    // --- Mode Proxi ---
+    /// <summary>Ajoute aussi les messages de toute personne proche (Dire, Emotes, Crier, Hurler).</summary>
+    public bool ProximityMode { get; set; }
+
+    /// <summary>Distance maximale en yalms pour le mode Proxi.</summary>
+    public float ProximityRange { get; set; } = 20f;
+
+    /// <summary>Le groupe a quelque chose à suivre : des membres, ou le mode Proxi.</summary>
+    public bool IsActive => Members.Count > 0 || ProximityMode;
+
     // --- Fenêtre ---
     public bool WindowOpen { get; set; } = true;
     public bool LockWindow { get; set; }
@@ -73,6 +83,20 @@ public class SpotlightGroup
         new(0.45f, 1.00f, 0.90f, 1f), // turquoise
         new(1.00f, 0.50f, 0.50f, 1f), // corail
     };
+
+    /// <summary>Couleur stable pour une personne hors du groupe (mode Proxi), tirée de son nom.</summary>
+    public static Vector4 ColorFor(string name)
+    {
+        // FNV-1a : même nom → même couleur, d'une session à l'autre.
+        var hash = 2166136261u;
+        foreach (var c in name.ToLowerInvariant())
+        {
+            hash ^= c;
+            hash *= 16777619u;
+        }
+
+        return Palette[hash % (uint)Palette.Length];
+    }
 
     public static SpotlightGroup CreateDefault(string name) => new()
     {
