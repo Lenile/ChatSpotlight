@@ -34,6 +34,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly WindowSystem windowSystem = new("ChatSpotlight");
     private readonly MainWindow mainWindow;
+    private readonly ChatTabGuide chatTabGuide;
     private readonly Dictionary<Guid, GroupWindow> groupWindows = new();
     private readonly ContextMenuHandler contextMenu;
     private readonly HeadMarkers headMarkers;
@@ -56,7 +57,13 @@ public sealed class Plugin : IDalamudPlugin
 
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
+        chatTabGuide = new ChatTabGuide(this);
+        windowSystem.AddWindow(chatTabGuide);
         SyncGroupWindows();
+
+        // Premier lancement : on montre comment créer l'onglet du chat du jeu.
+        if (!Configuration.ChatTabGuideDone && Configuration.Groups.Exists(g => g.CopyToGameChat))
+            chatTabGuide.IsOpen = true;
 
         contextMenu = new ContextMenuHandler(this);
         headMarkers = new HeadMarkers(this);
@@ -103,12 +110,20 @@ public sealed class Plugin : IDalamudPlugin
 
     public void ToggleMainUi() => mainWindow.Toggle();
 
+    public void OpenChatTabGuide() => chatTabGuide.IsOpen = true;
+
     private void OnCommand(string command, string args)
     {
         var name = args.Trim();
         if (string.IsNullOrEmpty(name))
         {
             ToggleMainUi();
+            return;
+        }
+
+        if (string.Equals(name, "guide", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenChatTabGuide();
             return;
         }
 
