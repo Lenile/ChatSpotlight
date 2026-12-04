@@ -67,6 +67,11 @@ public static class Channels
         _ => 8,
     };
 
+    /// <summary>Canaux « à voix haute », entendus par les gens autour : ceux du mode Proxi.</summary>
+    public static bool IsLocal(XivChatType type) =>
+        type is XivChatType.Say or XivChatType.CustomEmote or XivChatType.StandardEmote
+            or XivChatType.Yell or XivChatType.Shout;
+
     public static bool IsEmote(XivChatType type) =>
         type is XivChatType.CustomEmote or XivChatType.StandardEmote;
 }
