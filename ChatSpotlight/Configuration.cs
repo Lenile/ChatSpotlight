@@ -19,6 +19,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Dans l'onglet du jeu, ajoute le nom du groupe devant chaque message.</summary>
     public bool GameChatGroupTag { get; set; }
 
+    /// <summary>Le guide de l'onglet du chat a été suivi (ou ignoré) : il ne s'ouvre plus tout seul.</summary>
+    public bool ChatTabGuideDone { get; set; }
+
     /// <summary>Les groupes de personnes suivies.</summary>
     public List<SpotlightGroup> Groups { get; set; } = new();
 }
