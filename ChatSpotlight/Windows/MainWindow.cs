@@ -175,6 +175,33 @@ public sealed class MainWindow : Window
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(Loc.T("copy_to_game_chat_help"));
 
+        var proximity = group.ProximityMode;
+        if (ImGui.Checkbox(Loc.T("proximity_mode"), ref proximity))
+        {
+            group.ProximityMode = proximity;
+            plugin.SaveConfiguration();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(Loc.T("proximity_mode_help"));
+
+        if (group.ProximityMode)
+        {
+            ImGui.SameLine();
+            var range = group.ProximityRange;
+            ImGui.SetNextItemWidth(180);
+            if (ImGui.SliderFloat(Loc.T("proximity_range"), ref range, 1f, 50f, Loc.T("proximity_range_format")))
+            {
+                group.ProximityRange = range;
+                plugin.SaveConfiguration();
+            }
+
+            ImGui.TextColored(Grey, Loc.T(
+                "proxi_status",
+                group.ProximityRange.ToString("0"),
+                Players.CountInRange(group.ProximityRange)));
+        }
+
         ImGui.Spacing();
         ImGui.Text(Loc.T("members_title", group.Members.Count));
 
