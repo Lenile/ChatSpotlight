@@ -131,6 +131,7 @@ public static class Loc
         },
         ["proximity_range"] = new[] { "Portée", "Range" },
         ["proximity_range_format"] = new[] { "%.0f yalms", "%.0f yalms" },
+        ["proximity_range_label"] = new[] { "Proxi : {0} yalms", "Proxi: {0} yalms" },
         ["proxi_status"] = new[] { "Proxi : {0} yalms · {1} joueur(s) à portée", "Proxi: {0} yalms · {1} player(s) in range" },
 
         // --- Onglets ---
