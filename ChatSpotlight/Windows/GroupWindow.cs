@@ -67,7 +67,7 @@ public sealed class GroupWindow : Window
     {
         ImGui.SetWindowFontScale(Math.Clamp(group.FontScale, 0.6f, 2.5f));
 
-        if (group.Members.Count == 0)
+        if (!group.IsActive)
         {
             ImGui.TextColored(Grey, Loc.T("window_empty"));
             if (ImGui.Button(Loc.T("open_settings")))
@@ -75,11 +75,19 @@ public sealed class GroupWindow : Window
             return;
         }
 
-        if (group.ShowMemberBar)
-        {
+        if (group.ShowMemberBar && group.Members.Count > 0)
             DrawMemberBar();
-            ImGui.Separator();
+
+        if (group.ProximityMode)
+        {
+            ImGui.TextColored(Grey, Loc.T(
+                "proxi_status",
+                group.ProximityRange.ToString("0"),
+                Players.CountInRange(group.ProximityRange)));
         }
+
+        if ((group.ShowMemberBar && group.Members.Count > 0) || group.ProximityMode)
+            ImGui.Separator();
 
         DrawLines();
     }
@@ -157,7 +165,8 @@ public sealed class GroupWindow : Window
         {
             var line = lines[i];
             var member = group.Find(line.SenderName, line.SenderWorld);
-            var nameColor = line.IsMine ? Grey : member?.Color ?? Grey;
+            var nameColor = line.IsMine ? Grey
+                : member?.Color ?? (line.IsProximity ? SpotlightGroup.ColorFor(line.SenderName) : Grey);
 
             if (group.ShowTimestamps)
             {
