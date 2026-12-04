@@ -11,6 +11,7 @@ Idée de Vidå.exe, codé par Lénile.
 - **Qui parle** : en haut de la fenêtre, une pastille par membre qui s'allume quand il parle, grisée s'il n'est pas dans le coin. Clic sur une pastille = cibler la personne.
 - **Repère au-dessus de la tête** : une pastille de la couleur du membre apparaît au-dessus de sa tête quand il vient de parler, pour le retrouver dans la foule (désactivable).
 - **Onglet dans le chat du jeu** : les messages du groupe sont aussi recopiés dans le canal *Écho*, avec le nom en couleur et cliquable. Un onglet du chat qui n'affiche que l'Écho devient l'onglet du groupe (voir plus bas).
+- **Mode Proxi** : en plus des membres, le groupe reprend les messages de toute personne à moins de X yalms de toi (Dire, Emotes, Crier, Hurler). Chaque personne a sa propre couleur, et le repère au-dessus de la tête marche aussi pour elles.
 - **Canaux** au choix par groupe : Dire, Emotes, Crier, Hurler, MP, Équipe, Alliance, CL, LS, CWLS, Novices, JcJ.
 - **Ajouter des gens** :
   - clic droit sur un joueur (nom dans le chat, cible, liste d'amis, équipe…) → *ChatSpotlight* → *Ajouter à « groupe »* ;
