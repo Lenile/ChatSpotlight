@@ -83,18 +83,67 @@ public sealed class Players
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Le personnage d'un membre s'il est chargé autour de soi.</summary>
-    public IPlayerCharacter? FindCharacter(Member member)
+    public IPlayerCharacter? FindCharacter(Member member) => FindCharacter(member.Name, member.World);
+
+    /// <summary>Un personnage chargé autour de soi, par nom (et monde, si connu).</summary>
+    public IPlayerCharacter? FindCharacter(string name, string world)
     {
         RefreshCache();
-        if (!byName.TryGetValue(member.Name, out var list))
+        if (!byName.TryGetValue(name, out var list))
             return null;
-        foreach (var (world, pc) in list)
+        foreach (var (w, pc) in list)
         {
-            if (member.Matches(member.Name, world))
+            if (string.IsNullOrEmpty(world) || string.IsNullOrEmpty(w)
+                || string.Equals(w, world, StringComparison.OrdinalIgnoreCase))
                 return pc;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Distance (yalms) entre moi et ce joueur, ou null s'il n'est pas chargé autour de moi.
+    /// Lit directement la table des objets : utilisable pendant la réception d'un message.
+    /// </summary>
+    public static float? DistanceToPlayer(string name, string world)
+    {
+        var me = Plugin.ObjectTable.LocalPlayer;
+        if (me == null)
+            return null;
+
+        foreach (var obj in Plugin.ObjectTable.PlayerObjects)
+        {
+            if (obj is not IPlayerCharacter pc
+                || !string.Equals(pc.Name.TextValue, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var w = WorldOf(pc);
+            if (!string.IsNullOrEmpty(world) && !string.IsNullOrEmpty(w)
+                && !string.Equals(w, world, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            return (pc.Position - me.Position).Length();
+        }
+
+        return null;
+    }
+
+    /// <summary>Nombre de joueurs (hors moi) à moins de <paramref name="range"/> yalms.</summary>
+    public static int CountInRange(float range)
+    {
+        var me = Plugin.ObjectTable.LocalPlayer;
+        if (me == null)
+            return 0;
+
+        var count = 0;
+        foreach (var obj in Plugin.ObjectTable.PlayerObjects)
+        {
+            if (obj is IPlayerCharacter pc && pc.Address != me.Address
+                && (pc.Position - me.Position).Length() <= range)
+                count++;
+        }
+
+        return count;
     }
 
     /// <summary>Index des joueurs par nom, reconstruit une seule fois par image.</summary>
